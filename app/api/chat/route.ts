@@ -1,4 +1,5 @@
 import OpenAI from "openai";
+import { createHmac, timingSafeEqual } from "node:crypto";
 import { NextResponse } from "next/server";
 
 export const runtime = "nodejs";
@@ -11,8 +12,27 @@ type ChatMessage = {
 const MAX_MESSAGES = 20;
 const MAX_MESSAGE_LENGTH = 12000;
 
+function isAuthorized(request: Request, secret: string) {
+  const cookieHeader = request.headers.get("cookie") || "";
+  const token = cookieHeader
+    .split(";")
+    .map((part) => part.trim())
+    .find((part) => part.startsWith("studyagent_session="))
+    ?.slice("studyagent_session=".length);
+
+  if (!token) return false;
+  const expected = createHmac("sha256", secret).update("studyagent-session").digest();
+  const supplied = Buffer.from(token);
+  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+}
+
 export async function POST(request: Request) {
   try {
+    const accessPassword = process.env.STUDYAGENT_ACCESS_PASSWORD;
+    if (!accessPassword || !isAuthorized(request, accessPassword)) {
+      return NextResponse.json({ error: "Сначала войдите в StudyAgent." }, { status: 401 });
+    }
+
     if (!process.env.OPENAI_API_KEY) {
       return NextResponse.json(
         { error: "ИИ пока не подключён. Добавьте OPENAI_API_KEY в переменные окружения Vercel." },
@@ -49,7 +69,8 @@ export async function POST(request: Request) {
         "Если просят решить задачу, показывай понятное решение по шагам и итоговый ответ.",
         "Если в условии не хватает данных или есть неоднозначность, честно укажи это и задай один уточняющий вопрос.",
         "Не выдумывай содержание файлов или источников, которые тебе не передали.",
-        "Объясняй ясно, без лишней воды, с учётом уровня школьника или студента."
+        "Объясняй ясно, без лишней воды, с учётом уровня школьника или студента.",
+        "Отвечай безопасно и подходяще для несовершеннолетних пользователей."
       ].join("\n"),
       input: safeMessages.map((message) => ({
         role: message.role,
