@@ -1,9 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ArrowUp, BookOpen, FileText, GraduationCap, Menu, Plus,
-  Settings2, Sparkles
+  Settings2, Sparkles, LockKeyhole
 } from "lucide-react";
 
 type Message = { role: "assistant" | "user"; text: string };
@@ -20,6 +20,38 @@ export default function Home() {
   const [sidebarOpen, setSidebarOpen] = useState(true);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [checkingSession, setCheckingSession] = useState(true);
+  const [authenticated, setAuthenticated] = useState(false);
+  const [password, setPassword] = useState("");
+  const [loginError, setLoginError] = useState("");
+
+  useEffect(() => {
+    fetch("/api/session")
+      .then((response) => response.json())
+      .then((data) => {
+        setAuthenticated(Boolean(data.authenticated));
+        if (!data.configured) setLoginError("Доступ ещё не настроен. Сначала добавьте STUDYAGENT_ACCESS_PASSWORD в Vercel.");
+      })
+      .catch(() => setLoginError("Не удалось проверить доступ. Обновите страницу."))
+      .finally(() => setCheckingSession(false));
+  }, []);
+
+  async function login() {
+    setLoginError("");
+    try {
+      const response = await fetch("/api/session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password })
+      });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Не удалось войти.");
+      setAuthenticated(true);
+      setPassword("");
+    } catch (loginRequestError) {
+      setLoginError(loginRequestError instanceof Error ? loginRequestError.message : "Не удалось войти.");
+    }
+  }
 
   async function sendMessage() {
     const text = prompt.trim();
@@ -44,10 +76,7 @@ export default function Home() {
       });
 
       const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data.error || "Не удалось получить ответ.");
-      }
-
+      if (!response.ok) throw new Error(data.error || "Не удалось получить ответ.");
       setMessages([...history, { role: "assistant", text: data.reply }]);
     } catch (requestError) {
       const message = requestError instanceof Error ? requestError.message : "Произошла ошибка.";
@@ -55,6 +84,35 @@ export default function Home() {
     } finally {
       setLoading(false);
     }
+  }
+
+  if (checkingSession) {
+    return <main className="shell"><div style={{ margin: "auto", color: "#858b98" }}>Проверяем доступ…</div></main>;
+  }
+
+  if (!authenticated) {
+    return (
+      <main className="shell" style={{ alignItems: "center", justifyContent: "center", padding: 24 }}>
+        <form
+          onSubmit={(event) => { event.preventDefault(); void login(); }}
+          style={{ width: "100%", maxWidth: 380, background: "#fff", border: "1px solid #e9ebef", borderRadius: 18, padding: 28, boxShadow: "0 12px 40px rgba(30,35,55,.06)" }}
+        >
+          <div className="welcome-icon" style={{ margin: "0 0 18px" }}><LockKeyhole size={23} /></div>
+          <h1 style={{ fontSize: 26, letterSpacing: "-.7px" }}>StudyAgent</h1>
+          <p style={{ color: "#858b98", fontSize: 13, lineHeight: 1.6 }}>Это закрытое учебное пространство. Введи пароль доступа.</p>
+          <input
+            type="password"
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder="Пароль доступа"
+            autoComplete="current-password"
+            style={{ width: "100%", padding: 13, border: "1px solid #e3e5eb", borderRadius: 10, marginTop: 12, outlineColor: "#6658d3" }}
+          />
+          {loginError && <p role="alert" style={{ color: "#b42318", fontSize: 12, lineHeight: 1.5 }}>{loginError}</p>}
+          <button type="submit" className="new-chat" style={{ width: "100%", marginTop: 14 }}>Войти</button>
+        </form>
+      </main>
+    );
   }
 
   return (
