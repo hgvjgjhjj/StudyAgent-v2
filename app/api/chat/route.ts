@@ -21,9 +21,10 @@ function isAuthorized(request: Request, secret: string) {
     ?.slice("studyagent_session=".length);
 
   if (!token) return false;
-  const expected = createHmac("sha256", secret).update("studyagent-session").digest();
-  const supplied = Buffer.from(token);
-  return supplied.length === expected.length && timingSafeEqual(supplied, expected);
+  const expected = createHmac("sha256", secret).update("studyagent-session").digest("hex");
+  const supplied = Buffer.from(token, "utf8");
+  const expectedBytes = Buffer.from(expected, "utf8");
+  return supplied.length === expectedBytes.length && timingSafeEqual(supplied, expectedBytes);
 }
 
 export async function POST(request: Request) {
@@ -62,7 +63,7 @@ export async function POST(request: Request) {
 
     const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
     const response = await client.responses.create({
-      model: process.env.OPENAI_MODEL || "gpt-6.2-astra",
+      model: process.env.OPENAI_MODEL || "gpt-6.2-sol",
       instructions: [
         "Ты — StudyAgent, доброжелательный учебный помощник.",
         "Помогай разбирать домашние задания и учебные темы на русском языке.",
