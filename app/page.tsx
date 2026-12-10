@@ -1,51 +1,67 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import {
-  ArrowUp, BookOpen, FileText, GraduationCap, Menu, Paperclip,
-  Plus, Send, Settings2, Sparkles, UploadCloud, X
+  ArrowUp, BookOpen, FileText, GraduationCap, Menu, Plus,
+  Settings2, Sparkles
 } from "lucide-react";
 
 type Message = { role: "assistant" | "user"; text: string };
 
 const suggestions = [
   { icon: BookOpen, title: "Решить домашнее задание", detail: "Разобрать задачу по шагам" },
-  { icon: FileText, title: "Работа с документом", detail: "PDF, Word или Excel" },
+  { icon: FileText, title: "Работа с документом", detail: "Загрузка документов — следующий этап" },
   { icon: GraduationCap, title: "Объяснить тему", detail: "Понятно и без лишней теории" }
 ];
 
 export default function Home() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [prompt, setPrompt] = useState("");
-  const [files, setFiles] = useState<File[]>([]);
   const [sidebarOpen, setSidebarOpen] = useState(true);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
 
-  function sendMessage() {
+  async function sendMessage() {
     const text = prompt.trim();
-    if (!text && files.length === 0) return;
-    const attachmentText = files.length ? "\n\nПрикреплено: " + files.map((file) => file.name).join(", ") : "";
-    setMessages((current) => [
-      ...current,
-      { role: "user", text: (text || "Помоги разобраться с прикреплённым файлом.") + attachmentText },
-      { role: "assistant", text: "Я получил запрос. Подключение ИИ и обработку файлов мы добавим следующим этапом. Сейчас интерфейс StudyAgent уже готов к настройке." }
-    ]);
-    setPrompt("");
-    setFiles([]);
-  }
+    if (!text || loading) return;
 
-  function addFiles(list: FileList | null) {
-    if (!list) return;
-    const allowed = /\.(pdf|doc|docx|xls|xlsx|csv)$/i;
-    const next = Array.from(list).filter((file) => allowed.test(file.name) && file.size <= 20 * 1024 * 1024);
-    setFiles((current) => [...current, ...next].slice(0, 5));
+    const history: Message[] = [...messages, { role: "user", text }];
+    setMessages(history);
+    setPrompt("");
+    setError("");
+    setLoading(true);
+
+    try {
+      const response = await fetch("/api/chat", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: history.map((message) => ({
+            role: message.role,
+            content: message.text
+          }))
+        })
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.error || "Не удалось получить ответ.");
+      }
+
+      setMessages([...history, { role: "assistant", text: data.reply }]);
+    } catch (requestError) {
+      const message = requestError instanceof Error ? requestError.message : "Произошла ошибка.";
+      setError(message);
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
     <main className="shell">
       <aside className={sidebarOpen ? "sidebar" : "sidebar collapsed"}>
         <div className="brand"><div className="brand-mark"><Sparkles size={18} /></div><span>StudyAgent</span></div>
-        <button className="new-chat" onClick={() => { setMessages([]); setFiles([]); }}><Plus size={17} /> Новый чат</button>
+        <button className="new-chat" onClick={() => { setMessages([]); setError(""); setPrompt(""); }}><Plus size={17} /> Новый чат</button>
         <div className="side-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
         <button className="side-link active"><BookOpen size={17} /> Домашние задания</button>
         <button className="side-link"><FileText size={17} /> Мои документы</button>
@@ -67,7 +83,7 @@ export default function Home() {
               <div className="welcome-icon"><Sparkles size={25} /></div>
               <p className="eyebrow">ТВОЙ УЧЕБНЫЙ ПОМОЩНИК</p>
               <h1>С чего начнём?</h1>
-              <p className="welcome-copy">Пришли задание, загрузи учебный материал или напиши, что нужно разобрать.</p>
+              <p className="welcome-copy">Пришли задание или напиши, что нужно разобрать. StudyAgent поможет решить и объяснить.</p>
               <div className="suggestion-grid">
                 {suggestions.map((item) => {
                   const Icon = item.icon;
@@ -84,21 +100,28 @@ export default function Home() {
                 <div className="message-avatar">{message.role === "assistant" ? <Sparkles size={16} /> : "S"}</div>
                 <div className="message-body"><span className="message-author">{message.role === "assistant" ? "StudyAgent" : "Вы"}</span><p>{message.text}</p></div>
               </div>)}
+              {loading && <div className="message assistant"><div className="message-avatar"><Sparkles size={16} /></div><div className="message-body"><span className="message-author">StudyAgent</span><p>Думаю над ответом…</p></div></div>}
+              <div aria-live="polite" />
             </div>
           )}
         </div>
 
         <div className="composer-wrap">
-          {files.length > 0 && <div className="file-list">{files.map((file, index) => <div className="file-chip" key={file.name + index}><FileText size={15} /><span>{file.name}</span><button aria-label="Удалить файл" onClick={() => setFiles((current) => current.filter((_, i) => i !== index))}><X size={14} /></button></div>)}</div>}
+          {error && <p role="alert" style={{ color: "#b42318", fontSize: 12, margin: "0 0 10px" }}>{error}</p>}
           <div className="composer">
-            <textarea value={prompt} onChange={(event) => setPrompt(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendMessage(); } }} placeholder="Напиши задание или задай вопрос..." rows={2} />
+            <textarea
+              value={prompt}
+              onChange={(event) => setPrompt(event.target.value)}
+              onKeyDown={(event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); void sendMessage(); } }}
+              placeholder="Напиши задание или задай вопрос..."
+              rows={2}
+              disabled={loading}
+            />
             <div className="composer-footer">
               <div className="composer-tools">
-                <input ref={inputRef} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv" multiple hidden onChange={(event) => addFiles(event.target.files)} />
-                <button className="tool-button" onClick={() => inputRef.current?.click()}><Paperclip size={17} /> <span>Прикрепить файл</span></button>
-                <span className="file-hint">PDF, Word, Excel · до 20 МБ</span>
+                <span className="file-hint">Прикрепление PDF, Word и Excel добавим следующим этапом</span>
               </div>
-              <button className="send-button" onClick={sendMessage} disabled={!prompt.trim() && files.length === 0} aria-label="Отправить"><ArrowUp size={19} /></button>
+              <button className="send-button" onClick={() => void sendMessage()} disabled={!prompt.trim() || loading} aria-label="Отправить"><ArrowUp size={19} /></button>
             </div>
           </div>
           <p className="disclaimer">StudyAgent может ошибаться. Проверяй важные ответы и решения.</p>
