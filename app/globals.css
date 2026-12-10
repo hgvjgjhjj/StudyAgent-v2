@@ -1,0 +1,44 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap');
+
+:root{--bg:#f7f8fa;--panel:#fff;--text:#20242d;--muted:#858b98;--line:#e9ebef;--accent:#6658d3;--accent-soft:#f0edff}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font-family:'DM Sans',sans-serif}
+button,textarea{font:inherit}
+button{cursor:pointer}
+.shell{display:flex;min-height:100vh}
+.sidebar{width:252px;flex-shrink:0;background:#fff;border-right:1px solid var(--line);padding:25px 17px;display:flex;flex-direction:column;transition:width .2s}
+.sidebar.collapsed{width:76px;overflow:hidden}
+.brand{display:flex;align-items:center;gap:11px;padding:3px 8px 30px;font:800 19px Manrope,sans-serif;white-space:nowrap}
+.brand-mark,.welcome-icon{display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);border-radius:12px;width:36px;height:36px}
+.new-chat{display:flex;align-items:center;justify-content:center;gap:9px;border:0;border-radius:10px;background:var(--accent);color:#fff;padding:12px;font-weight:600;margin-bottom:32px}
+.side-label{font-size:10px;letter-spacing:1.1px;color:#a0a5b0;font-weight:700;padding:0 9px 12px;white-space:nowrap}
+.side-link{display:flex;align-items:center;gap:11px;border:0;background:transparent;color:#777e8b;text-align:left;padding:11px 10px;border-radius:9px;margin-bottom:4px;white-space:nowrap}
+.side-link.active{background:#f3f1ff;color:var(--accent);font-weight:600}
+.side-bottom{margin-top:auto}
+.profile{border-top:1px solid var(--line);padding:18px 4px 0;display:flex;align-items:center;gap:9px;font-size:12px;white-space:nowrap}
+.profile strong,.profile small{display:block}.profile small{color:var(--muted);margin-top:3px}.profile>svg{margin-left:auto;color:var(--muted)}
+.avatar,.message-avatar{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#eeeaff;color:var(--accent);font-weight:700}
+.main-panel{min-width:0;flex:1;display:flex;flex-direction:column;min-height:100vh}
+.topbar{height:68px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.8);display:flex;align-items:center;justify-content:space-between;padding:0 34px}
+.crumb{font-size:13px;font-weight:600}.crumb span{color:#c3c6ce;margin:0 8px}.status{font-size:12px;color:#7e8490;display:flex;align-items:center;gap:7px}.status-dot{width:7px;height:7px;border-radius:50%;background:#48b78a}
+.icon-button{border:0;background:transparent}.mobile-menu{display:none}
+.conversation{width:min(850px,calc(100% - 48px));margin:0 auto;flex:1;display:flex;align-items:center;justify-content:center;padding:45px 0}
+.welcome{width:100%;max-width:660px;text-align:center}.welcome-icon{width:50px;height:50px;border-radius:16px;margin:0 auto 23px}
+.eyebrow{font-size:10px;letter-spacing:1.6px;color:var(--accent);font-weight:700;margin:0 0 12px}
+h1{font:800 clamp(30px,4vw,40px) Manrope,sans-serif;letter-spacing:-1.6px;margin:0}
+.welcome-copy{font-size:15px;line-height:1.7;color:#858b98;max-width:480px;margin:14px auto 34px}
+.suggestion-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;text-align:left}
+.suggestion{border:1px solid var(--line);background:#fff;border-radius:13px;padding:16px 13px;display:flex;align-items:flex-start;gap:10px;min-height:91px;transition:border .15s,transform .15s}
+.suggestion:hover{border-color:#c9c1ff;transform:translateY(-2px)}
+.suggestion-icon{width:32px;height:32px;flex-shrink:0;display:grid;place-items:center;border-radius:9px;background:#f5f3ff;color:var(--accent)}
+.suggestion strong,.suggestion small{display:block}.suggestion strong{font-size:12px;line-height:1.4}.suggestion small{font-size:10px;color:var(--muted);margin-top:5px;line-height:1.4}
+.composer-wrap{width:min(850px,calc(100% - 48px));margin:0 auto 24px}
+.composer{background:#fff;border:1px solid #e3e5eb;border-radius:16px;padding:15px 16px 12px;box-shadow:0 8px 30px rgba(30,35,55,.04)}
+.composer textarea{width:100%;border:0;outline:0;resize:vertical;min-height:54px;color:var(--text);font-size:14px;line-height:1.6}.composer textarea::placeholder{color:#a5a9b2}
+.composer-footer{display:flex;align-items:center;justify-content:space-between;margin-top:8px}
+.composer-tools{display:flex;align-items:center;gap:12px}.tool-button{display:flex;align-items:center;gap:7px;border:0;background:transparent;color:#747b89;font-size:12px;padding:5px 0}.tool-button:hover{color:var(--accent)}.file-hint{font-size:10px;color:#b0b4bd}
+.send-button{width:35px;height:35px;border:0;border-radius:10px;background:var(--accent);color:#fff;display:grid;place-items:center}.send-button:disabled{background:#d9d6e8;cursor:not-allowed}
+.disclaimer{text-align:center;color:#a4a8b1;font-size:10px;margin:11px 0 0}
+.file-list{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:9px}.file-chip{display:flex;align-items:center;gap:7px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font-size:11px;color:#69707d}.file-chip button{border:0;background:transparent;color:#969ba5;padding:0;display:grid}
+.messages{width:100%;align-self:flex-start;display:flex;flex-direction:column;gap:24px}.message{display:flex;gap:12px;max-width:90%}.message.user{align-self:flex-end;flex-direction:row-reverse}.message-avatar{flex-shrink:0}.message-body{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 15px}.message.user .message-body{background:#f0edff;border-color:#e7e2ff}.message-author{font-size:11px;font-weight:700;color:#747b89}.message p{font-size:13px;line-height:1.65;white-space:pre-wrap;margin:7px 0 0}
+@media(max-width:700px){.sidebar{position:fixed;z-index:5;inset:0 auto 0 0;box-shadow:10px 0 30px #18204418}.sidebar.collapsed{display:none}.topbar{padding:0 17px;height:60px}.mobile-menu{display:block}.status{font-size:10px}.conversation{width:calc(100% - 32px);padding:35px 0}.composer-wrap{width:calc(100% - 28px);margin-bottom:14px}.suggestion-grid{grid-template-columns:1fr}.suggestion{min-height:65px;align-items:center}.welcome-copy{font-size:13px;margin-bottom:25px}.file-hint{display:none}.composer{padding:12px}.crumb{font-size:12px}}
